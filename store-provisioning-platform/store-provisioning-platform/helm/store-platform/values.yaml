@@ -1,0 +1,91 @@
+# Default values for store-platform
+# This is a YAML-formatted file
+
+global:
+  domain: example.com
+  environment: production
+
+dashboard:
+  image:
+    repository: store-dashboard
+    tag: latest
+    pullPolicy: IfNotPresent
+  replicas: 1
+  service:
+    type: ClusterIP
+    port: 80
+  ingress:
+    enabled: true
+    className: nginx
+    host: dashboard.example.com
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi
+
+api:
+  image:
+    repository: store-api
+    tag: latest
+    pullPolicy: IfNotPresent
+  replicas: 1
+  service:
+    type: ClusterIP
+    port: 8000
+  ingress:
+    enabled: true
+    className: nginx
+    host: api.example.com
+  resources:
+    requests:
+      cpu: 200m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+orchestrator:
+  image:
+    repository: store-orchestrator
+    tag: latest
+    pullPolicy: IfNotPresent
+  replicas: 1
+  concurrencyLimit: 5
+  storeDomain: stores.example.com
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi
+
+database:
+  image:
+    repository: postgres
+    tag: 15-alpine
+  persistence:
+    enabled: true
+    size: 10Gi
+    storageClass: standard
+  resources:
+    requests:
+      cpu: 200m
+      memory: 512Mi
+    limits:
+      cpu: 500m
+      memory: 1Gi
+
+secrets:
+  databasePassword: "changeme-generate-strong-password"
+  jwtSecret: "changeme-jwt-secret"
+
+ingress:
+  enabled: true
+  className: nginx
+  tls:
+    enabled: false
+    email: admin@example.com

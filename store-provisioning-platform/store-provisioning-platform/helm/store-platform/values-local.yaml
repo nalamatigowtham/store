@@ -1,0 +1,33 @@
+global:
+  domain: local
+  environment: local
+
+dashboard:
+  image:
+    tag: latest
+    pullPolicy: Never
+  ingress:
+    host: dashboard.local
+
+api:
+  image:
+    tag: latest
+    pullPolicy: Never
+  ingress:
+    host: api.local
+
+orchestrator:
+  image:
+    tag: latest
+    pullPolicy: Never
+  storeDomain: local
+
+database:
+  persistence:
+    storageClass: standard
+    size: 5Gi
+
+ingress:
+  className: nginx
+  tls:
+    enabled: false

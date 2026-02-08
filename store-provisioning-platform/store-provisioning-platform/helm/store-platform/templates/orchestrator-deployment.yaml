@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: store-orchestrator
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "store-platform.labels" . | nindent 4 }}
+    app: orchestrator
+spec:
+  replicas: {{ .Values.orchestrator.replicas }}
+  selector:
+    matchLabels:
+      app: orchestrator
+  template:
+    metadata:
+      labels:
+        app: orchestrator
+    spec:
+      serviceAccountName: store-orchestrator
+      containers:
+      - name: orchestrator
+        image: "{{ .Values.orchestrator.image.repository }}:{{ .Values.orchestrator.image.tag }}"
+        imagePullPolicy: {{ .Values.orchestrator.image.pullPolicy }}
+        env:
+        - name: DB_HOST
+          value: store-postgresql
+        - name: DB_PORT
+          value: "5432"
+        - name: DB_NAME
+          value: storeplatform
+        - name: DB_USER
+          value: postgres
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: store-postgresql-secret
+              key: postgres-password
+        - name: DOMAIN
+          value: {{ .Values.orchestrator.storeDomain }}
+        - name: CONCURRENCY_LIMIT
+          value: "{{ .Values.orchestrator.concurrencyLimit }}"
+        resources:
+          {{- toYaml .Values.orchestrator.resources | nindent 10 }}

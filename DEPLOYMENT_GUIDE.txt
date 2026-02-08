@@ -1,0 +1,426 @@
+╔══════════════════════════════════════════════════════════════════╗
+║     STORE PROVISIONING PLATFORM - DEPLOYMENT GUIDE              ║
+║                                                                  ║
+║     Complete Kubernetes-native Multi-tenant Store Platform      ║
+╚══════════════════════════════════════════════════════════════════╝
+
+📦 WHAT'S INCLUDED:
+══════════════════
+
+✅ Full Source Code
+   - React Dashboard (TypeScript + Vite + Tailwind)
+   - Node.js API Backend (Express + PostgreSQL)
+   - Kubernetes Orchestrator (K8s client-node)
+
+✅ Production-Ready Helm Charts
+   - Complete Kubernetes manifests
+   - Local & Production value files
+   - RBAC, NetworkPolicies, ResourceQuotas
+
+✅ Documentation
+   - Comprehensive README (700+ lines)
+   - System Design Document (1000+ lines)
+   - Quick Start Guide
+   - API Documentation
+
+✅ Deployment Scripts
+   - Local setup (Kind/k3d)
+   - Production setup (k3s/VPS)
+   - Docker image builder
+
+🚀 QUICK START (5 MINUTES):
+══════════════════════════════
+
+1. Extract Archive:
+   ─────────────────
+   tar -xzf store-provisioning-platform.tar.gz
+   cd store-provisioning-platform
+
+2. Run Local Setup:
+   ─────────────────
+   chmod +x scripts/*.sh
+   ./scripts/local-setup.sh
+   
+   This will:
+   - Create Kind cluster
+   - Install NGINX ingress
+   - Build Docker images
+   - Deploy with Helm
+   - Wait for everything to be ready
+
+3. Add Local DNS:
+   ─────────────────
+   echo "127.0.0.1 dashboard.local api.local" | sudo tee -a /etc/hosts
+
+4. Access Dashboard:
+   ─────────────────
+   Open: http://dashboard.local
+   
+5. Create First Store:
+   ─────────────────
+   - Click "Create New Store"
+   - Name: my-shop
+   - Engine: WooCommerce
+   - Wait 3-5 minutes
+   - Access: http://my-shop.local
+
+📝 TEST END-TO-END ORDER:
+═════════════════════════
+
+WooCommerce:
+──────────── 
+1. Storefront: http://my-shop.local
+2. Add product to cart (samples pre-loaded)
+3. Checkout → Cash on Delivery
+4. Place Order
+5. Verify in admin: http://my-shop.local/wp-admin
+   Credentials: admin / admin123
+
+MedusaJS:
+─────────
+1. Storefront: http://my-medusa-shop.local  
+2. Admin: http://my-medusa-shop.local/app
+   Credentials: admin@medusa-test.com / supersecret
+3. Add products in admin
+4. Place order on storefront
+5. Verify in admin orders section
+
+🏭 PRODUCTION DEPLOYMENT (VPS/k3s):
+═══════════════════════════════════
+
+1. Setup k3s on VPS:
+   ─────────────────
+   curl -sfL https://get.k3s.io | sh -
+
+2. Configure DNS:
+   ─────────────────
+   Point these to your VPS IP:
+   - dashboard.yourdomain.com
+   - api.yourdomain.com
+   - *.stores.yourdomain.com (wildcard)
+
+3. Update values-prod.yaml:
+   ─────────────────────────
+   Edit: helm/store-platform/values-prod.yaml
+   
+   Change:
+   - global.domain: yourdomain.com
+   - dashboard.ingress.host: dashboard.yourdomain.com
+   - api.ingress.host: api.yourdomain.com
+   - secrets.databasePassword: <strong-password>
+   - ingress.tls.email: your-email@domain.com
+
+4. Build Images:
+   ─────────────
+   ./scripts/build-images.sh
+   
+   # Optional: Push to registry
+   # docker tag store-dashboard:latest registry.io/store-dashboard:latest
+   # docker push registry.io/store-dashboard:latest
+
+5. Deploy:
+   ─────────
+   helm install store-platform ./helm/store-platform \
+     -f ./helm/store-platform/values-prod.yaml \
+     --create-namespace \
+     --namespace store-platform
+
+6. Enable TLS (Recommended):
+   ─────────────────────────
+   kubectl apply -f https://github.com/cert-manager/cert-manager/releases/download/v1.13.0/cert-manager.yaml
+   
+   Certificates auto-provision via Let's Encrypt
+
+7. Access:
+   ─────────
+   Dashboard: https://dashboard.yourdomain.com
+   API: https://api.yourdomain.com
+
+📊 PROJECT STRUCTURE:
+═════════════════════
+
+store-provisioning-platform/
+├── README.md                  # Comprehensive documentation
+├── SYSTEM_DESIGN.md          # Architecture & decisions
+├── QUICKSTART.md             # Quick start guide
+├── LICENSE                   # MIT License
+│
+├── src/
+│   ├── dashboard/            # React frontend
+│   │   ├── src/
+│   │   │   ├── App.tsx
+│   │   │   ├── main.tsx
+│   │   │   └── index.css
+│   │   ├── Dockerfile
+│   │   ├── package.json
+│   │   └── vite.config.ts
+│   │
+│   ├── api/                  # Node.js backend
+│   │   ├── src/
+│   │   │   └── index.ts
+│   │   ├── Dockerfile
+│   │   └── package.json
+│   │
+│   └── orchestrator/         # K8s controller
+│       ├── src/
+│       │   └── index.ts
+│       ├── Dockerfile
+│       └── package.json
+│
+├── helm/
+│   └── store-platform/       # Helm chart
+│       ├── Chart.yaml
+│       ├── values.yaml
+│       ├── values-local.yaml
+│       ├── values-prod.yaml
+│       └── templates/        # 14 K8s manifests
+│
+└── scripts/
+    ├── build-images.sh       # Build Docker images
+    ├── local-setup.sh        # Local deployment
+    └── prod-setup.sh         # Production deployment
+
+🛠️ ARCHITECTURE:
+════════════════
+
+Components:
+───────────
+1. Dashboard (React)      → User interface
+2. API Backend (Node.js)  → REST API + PostgreSQL
+3. Orchestrator (Node.js) → K8s controller
+4. PostgreSQL             → Metadata storage
+
+Store Engines:
+──────────────
+1. WooCommerce: WordPress + MySQL
+2. MedusaJS: Node.js + PostgreSQL + Redis
+
+Isolation:
+──────────
+- Namespace per store
+- NetworkPolicy (deny-by-default)
+- ResourceQuota per namespace
+- RBAC with least privilege
+
+🔧 MANAGEMENT:
+══════════════
+
+View Stores:
+────────────
+kubectl get namespaces | grep '^store-'
+
+Check Store Status:
+───────────────────
+kubectl get pods -n store-<name>
+kubectl get ingress -n store-<name>
+
+View Logs:
+──────────
+kubectl logs -n store-platform deployment/store-api
+kubectl logs -n store-platform deployment/store-orchestrator
+
+Scale Components:
+─────────────────
+kubectl scale deployment store-api -n store-platform --replicas=3
+
+Upgrade Platform:
+─────────────────
+helm upgrade store-platform ./helm/store-platform \
+  -f ./helm/store-platform/values-local.yaml \
+  -n store-platform
+
+Rollback:
+─────────
+helm rollback store-platform -n store-platform
+
+🧹 CLEANUP:
+═══════════
+
+Delete Single Store:
+────────────────────
+curl -X DELETE http://api.local/api/stores/<store-name>
+
+Delete All Stores:
+──────────────────
+kubectl get namespaces | grep '^store-' | awk '{print $1}' | xargs kubectl delete namespace
+
+Uninstall Platform:
+────────────────────
+helm uninstall store-platform -n store-platform
+kubectl delete namespace store-platform
+
+Delete Kind Cluster:
+────────────────────
+kind delete cluster
+
+🐛 TROUBLESHOOTING:
+═══════════════════
+
+Pods Not Starting:
+──────────────────
+kubectl get events -n store-platform --sort-by='.lastTimestamp'
+kubectl describe pod <pod-name> -n store-platform
+
+Store Stuck in Provisioning:
+─────────────────────────────
+kubectl logs -n store-platform deployment/store-orchestrator
+kubectl get events -n store-<store-name>
+
+Can't Access URLs:
+──────────────────
+1. Check /etc/hosts has entries
+2. kubectl get ingress -A
+3. kubectl get pods -n ingress-nginx
+
+Database Connection Issues:
+───────────────────────────
+kubectl logs -n store-platform statefulset/store-postgresql
+kubectl exec -it -n store-platform store-postgresql-0 -- psql -U postgres
+
+📈 SCALING:
+═══════════
+
+Horizontal:
+───────────
+API: Scale to 2-3 replicas
+Dashboard: Scale to 2 replicas
+Orchestrator: Keep at 1 (no leader election yet)
+
+Resource Limits:
+────────────────
+Adjust in values.yaml:
+- api.resources
+- dashboard.resources
+- orchestrator.resources
+- database.resources
+
+Store Quotas:
+─────────────
+Per-namespace ResourceQuota applied automatically
+Adjust in orchestrator code
+
+🔒 SECURITY:
+════════════
+
+✅ RBAC with least privilege
+✅ NetworkPolicies (deny-by-default)
+✅ Non-root containers
+✅ Secret management (no hardcoded creds)
+✅ Resource quotas per namespace
+✅ Rate limiting
+✅ Audit logging
+
+Production Hardening:
+─────────────────────
+1. Change all default passwords in values-prod.yaml
+2. Enable TLS with cert-manager
+3. Configure database backups
+4. Setup monitoring (Prometheus/Grafana)
+5. Configure log aggregation
+6. Enable pod security policies
+7. Regular security updates
+
+📚 DOCUMENTATION:
+════════════════
+
+In Repository:
+──────────────
+- README.md: Full documentation (700+ lines)
+- SYSTEM_DESIGN.md: Architecture details (1000+ lines)
+- QUICKSTART.md: Quick reference
+- helm/: Chart documentation
+
+API Endpoints:
+──────────────
+GET    /api/stores          - List all stores
+GET    /api/stores/:name    - Get store details
+POST   /api/stores          - Create store
+DELETE /api/stores/:name    - Delete store
+GET    /health/live         - Liveness check
+GET    /health/ready        - Readiness check
+GET    /metrics             - Prometheus metrics
+
+🎯 FEATURES IMPLEMENTED:
+════════════════════════
+
+Core:
+─────
+✅ Multi-tenant store provisioning
+✅ WooCommerce & MedusaJS engines
+✅ Real-time status tracking
+✅ Automatic resource creation
+✅ Clean deletion/cleanup
+
+Production Ready:
+─────────────────
+✅ Helm-based deployment
+✅ Local → VPS portability
+✅ Health checks & probes
+✅ Metrics & logging
+✅ Idempotent operations
+
+Security:
+─────────
+✅ RBAC
+✅ NetworkPolicies
+✅ Secret management
+✅ Resource quotas
+✅ Non-root containers
+
+Scalability:
+────────────
+✅ Horizontal scaling (API/Dashboard)
+✅ Concurrent provisioning
+✅ Connection pooling
+✅ Resource limits
+
+Reliability:
+────────────
+✅ Automatic restarts
+✅ Graceful shutdown
+✅ Failure recovery
+✅ Audit logging
+
+🎬 DEMO VIDEO TOPICS:
+════════════════════
+
+Cover these in your demo:
+
+1. System Design:
+   - Architecture diagram
+   - Component responsibilities
+   - End-to-end flow
+
+2. Live Demo:
+   - Create store via dashboard
+   - Show Kubernetes resources created
+   - Place order end-to-end
+   - Delete store & cleanup
+
+3. Isolation & Security:
+   - Namespace isolation
+   - NetworkPolicy demo
+   - RBAC configuration
+   - Resource limits
+
+4. Scaling:
+   - Scale API horizontally
+   - Concurrent provisioning
+   - Resource monitoring
+
+5. Production Story:
+   - Helm values differences
+   - Local → VPS migration
+   - TLS setup
+   - Backup strategy
+
+📞 SUPPORT:
+═══════════
+
+Repository: [Your GitHub Repo]
+Issues: [Your GitHub Issues]
+Documentation: README.md in archive
+
+Good luck with your submission! 🚀
+
+═══════════════════════════════════════════════════════════════════

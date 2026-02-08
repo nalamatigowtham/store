@@ -1,0 +1,49 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: store-postgresql
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "store-platform.labels" . | nindent 4 }}
+    app: postgresql
+spec:
+  serviceName: store-postgresql
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgresql
+  template:
+    metadata:
+      labels:
+        app: postgresql
+    spec:
+      containers:
+      - name: postgresql
+        image: "{{ .Values.database.image.repository }}:{{ .Values.database.image.tag }}"
+        env:
+        - name: POSTGRES_DB
+          value: storeplatform
+        - name: POSTGRES_USER
+          value: postgres
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: store-postgresql-secret
+              key: postgres-password
+        ports:
+        - containerPort: 5432
+          name: postgres
+        volumeMounts:
+        - name: data
+          mountPath: /var/lib/postgresql/data
+          subPath: postgres
+        resources:
+          {{- toYaml .Values.database.resources | nindent 10 }}
+      volumes:
+      - name: data
+        {{- if .Values.database.persistence.enabled }}
+        persistentVolumeClaim:
+          claimName: store-postgresql-pvc
+        {{- else }}
+        emptyDir: {}
+        {{- end }}
